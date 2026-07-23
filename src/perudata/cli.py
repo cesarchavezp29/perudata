@@ -8,12 +8,13 @@ Command-line interface:  perudata <survey> [options]
     perudata epen --codes 997 998
     perudata eea --year 2024
     perudata validate --years 2024
+    perudata censo
 """
 from __future__ import annotations
 
 import argparse
 
-from . import eea, enaho, endes, epen, panel, validate
+from . import censo, eea, enaho, endes, epen, panel, validate
 
 
 def main() -> None:
@@ -50,6 +51,8 @@ def main() -> None:
     p = sub.add_parser("validate", help="reproduce official national poverty")
     p.add_argument("--years", nargs="+", type=int, default=None)
 
+    sub.add_parser("censo", help="probe whether Censo 2025 data has opened")
+
     a = ap.parse_args()
     if a.cmd == "enaho":
         enaho.download(a.years, a.modules, out=a.out, force=a.force)
@@ -73,6 +76,8 @@ def main() -> None:
             print(eea.catalog().to_string(index=False))
     elif a.cmd == "validate":
         validate.poverty(years=a.years, out=a.out)
+    elif a.cmd == "censo":
+        censo.probe()
 
 
 if __name__ == "__main__":

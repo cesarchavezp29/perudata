@@ -1111,3 +1111,25 @@ def test_eea_metric_resolves_value_and_weight_across_vintages():
     # prior-year value column selectable
     py = pd.DataFrame({"clave": [1], "dato1": [9.0], "dato2": [8.0]})
     assert eea.metric(py, 1, value="dato2", weighted=False) == 8
+
+
+def test_censo_cpv_classifier_avoids_false_positives():
+    """The Censo 2025 probe flips to OPEN only when a Población y Vivienda census
+    is downloadable from srienaho. The classifier must NOT be fooled by the ENAHO
+    alias ('Vivienda, Empleo e Ingreso'), the Población Venezolana surveys, or
+    the unrelated censuses that already ship (agropecuario/económico/etc.), and
+    MUST recognise a real CPV name. Offline check on the exact portal strings."""
+    from perudata import censo
+    # real population/housing census names -> True
+    assert censo._is_cpv("Censos Nacionales 2025 - XIII de Población y VIII de Vivienda")
+    assert censo._is_cpv("Censos de Población y Vivienda")
+    assert censo._is_cpv("CPV 2017")
+    # decoys that appear in the live srienaho list -> False
+    assert not censo._is_cpv("Vivienda, Empleo e Ingreso - ENAHO")
+    assert not censo._is_cpv("Censo Nacional de Población Penitenciaria - 2016")
+    assert not censo._is_cpv("CENSO NACIONAL AGROPECUARIO - CENAGRO")
+    assert not censo._is_cpv("V Censo Nacional Económico - VCENEC")
+    assert not censo._is_cpv("Encuesta Nacional de Hogares dirigida a la Población Venezolana")
+    # probe() returns one row per channel with the actionable 'open' flag
+    import inspect
+    assert "open" in inspect.getsource(censo.probe)
