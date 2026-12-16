@@ -40,6 +40,7 @@ from . import _core
 PANEL_CODE = {
     2011: 302, 2015: 529, 2016: 614, 2017: 612, 2018: 651,
     2019: 699, 2020: 743, 2021: 763, 2022: 845, 2023: 912,
+    2024: 978, 2025: 1041,   # found by discover.py (sumaria-2020-2024 / sumaria-2021-2025 read from the zips)
 }
 
 # Verified against INEI's own module catalogue for `enahopanel` (NOT copied from
