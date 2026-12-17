@@ -224,7 +224,11 @@ def read_dta(path: str | Path, columns: list[str] | None = None):
     """
     import pandas as pd
     try:
-        return pd.read_stata(path, convert_categoricals=False, columns=columns)
+        df = pd.read_stata(path, convert_categoricals=False, columns=columns)
+        # Stata's byte and int columns arrive as int8 and int16, and arithmetic on them overflows without a warning:
+        # 12 * mieperho is negative for a household of 11, so its spending per person was wrong. Widen them.
+        small = {c: "int32" for c, t in df.dtypes.items() if t in ("int8", "int16")}
+        return df.astype(small) if small else df
     except ValueError:
         import pyreadstat
         df, _ = pyreadstat.read_dta(str(path), usecols=columns,

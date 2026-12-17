@@ -1171,3 +1171,15 @@ def test_network_failure_is_not_a_missing_release(monkeypatch):
     monkeypatch.setattr(discover.time, "sleep", lambda s: None)
     with pytest.raises(URLError):
         discover._range("https://example.org/x.zip", "0-0")
+
+
+def test_small_integers_do_not_overflow(tmp_path):
+    """A household of 11 stored as a Stata byte: 12 * 11 must be 132, not -124."""
+    import pandas as pd
+
+    from perudata import _core
+
+    p = tmp_path / "x.dta"
+    pd.DataFrame({"mieperho": pd.Series([4, 11, 22], dtype="int8"), "gashog2d": [12000.0, 13200.0, 26400.0]}).to_stata(p, write_index=False)
+    d = _core.read_dta(p)
+    assert (12 * d["mieperho"]).tolist() == [48, 132, 264]

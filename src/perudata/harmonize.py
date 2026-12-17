@@ -509,15 +509,15 @@ def _d_enaho34(d, canonical):
     if canonical == "area":            # CONFIRMED: reproduces INEI urban/rural
         return np.where(d["estrato"].astype("float") <= 5, 1, 2)
     if canonical == "weight_hh_x_size":  # official person weight, HOUSEHOLD grain
-        return d["factor07"] * d["mieperho"]
+        return d["factor07"] * d["mieperho"].astype("float64")
     if canonical == "poor":
         return d["pobreza"].isin([1, 2])
     if canonical == "extreme_poor":
         return d["pobreza"] == 1
     if canonical == "spending_pc_month":
-        return d["gashog2d"] / (12 * d["mieperho"])
+        return d["gashog2d"] / (12 * d["mieperho"].astype("float64"))
     if canonical == "income_pc_month":
-        return d["inghog2d"] / (12 * d["mieperho"])
+        return d["inghog2d"] / (12 * d["mieperho"].astype("float64"))
     return None
 
 
