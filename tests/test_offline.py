@@ -1183,3 +1183,15 @@ def test_small_integers_do_not_overflow(tmp_path):
     pd.DataFrame({"mieperho": pd.Series([4, 11, 22], dtype="int8"), "gashog2d": [12000.0, 13200.0, 26400.0]}).to_stata(p, write_index=False)
     d = _core.read_dta(p)
     assert (12 * d["mieperho"]).tolist() == [48, 132, 264]
+
+
+def test_quarterly_release_without_deflator_is_recognised(monkeypatch):
+    from perudata import discover
+
+    def fake(url):
+        return ["926-Modulo01/enaho01-2024-100.dta", "926-Modulo01/Diccionario.pdf"] if url.endswith("926-Modulo01.zip") else None
+
+    monkeypatch.setattr(discover, "zip_names", fake)
+    kind, year, _ = discover.classify(926)
+    assert (kind, year) == ("quarterly", 2024)
+    assert discover.classify(927) is None

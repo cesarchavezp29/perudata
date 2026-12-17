@@ -96,10 +96,12 @@ def classify(code: int) -> tuple[str, int, list[str]] | None:
             m = re.search(r"sumaria-(20\d\d)\.dta", n.lower())
             if m:
                 return "annual", int(m.group(1)), names
+    # A quarterly release has the dwelling module and no sumaria (looked for above). Most ship no deflator file, so that
+    # file is not a test of anything: of the releases of 2022 to 2026 only two carried it.
     names = zip_names(_url(code, "01"))
-    if names and any("deflac" in n.lower() for n in names):
+    if names:
         for n in names:
-            m = re.search(r"enaho01-(20\d\d)-100", n.lower())
+            m = re.search(r"enaho01[-_](20\d\d)[-_]100(?!.*panel)", n.lower())
             if m:
                 return "quarterly", int(m.group(1)), names
     return None
