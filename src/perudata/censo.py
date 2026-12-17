@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import ssl
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import Request
 
 from . import _core
 
@@ -66,7 +66,7 @@ def _http_status(url: str, timeout: int = 25) -> tuple[int, str]:
     req = Request(url, headers={"User-Agent": _core.UA,
                                 "Referer": "https://censos2025.inei.gob.pe/"})
     try:
-        with urlopen(req, timeout=timeout, context=ctx) as r:
+        with _core.urlopen(req, timeout=timeout, context=ctx) as r:
             return int(r.status), "ok"
     except HTTPError as e:
         return int(e.code), f"HTTP {e.code}"

@@ -1133,3 +1133,41 @@ def test_censo_cpv_classifier_avoids_false_positives():
     # probe() returns one row per channel with the actionable 'open' flag
     import inspect
     assert "open" in inspect.getsource(censo.probe)
+
+
+def test_connect_tries_ipv4_first(monkeypatch):
+    """A host whose IPv6 address is dead must not cost a timeout on every request."""
+    import socket
+
+    from perudata import _core
+
+    tried = []
+
+    class FakeSocket:
+        def __init__(self, family, *a): self.family = family
+        def settimeout(self, t): pass
+        def close(self): pass
+        def connect(self, where): tried.append(self.family)
+
+    v6 = (socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("::1", 443, 0, 0))
+    v4 = (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 443))
+    monkeypatch.setattr(_core.socket, "getaddrinfo", lambda *a, **k: [v6, v4])
+    monkeypatch.setattr(_core.socket, "socket", FakeSocket)
+    _core._connect(("example.org", 443), timeout=5)
+    assert tried == [socket.AF_INET]
+
+
+def test_network_failure_is_not_a_missing_release(monkeypatch):
+    from urllib.error import URLError
+
+    import pytest
+
+    from perudata import _core, discover
+
+    def down(*a, **k):
+        raise URLError("down")
+
+    monkeypatch.setattr(_core, "urlopen", down)
+    monkeypatch.setattr(discover.time, "sleep", lambda s: None)
+    with pytest.raises(URLError):
+        discover._range("https://example.org/x.zip", "0-0")

@@ -18,9 +18,10 @@ from __future__ import annotations
 import json
 import re
 import struct
+import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import Request
 
 from . import _core
 
@@ -41,15 +42,18 @@ def load_discovered(out=None) -> dict:
 
 def _range(url: str, rng: str) -> tuple[bytes, str] | None:
     req = Request(url, headers={"User-Agent": _core.UA, "Range": f"bytes={rng}"})
-    try:
-        with urlopen(req, timeout=60) as r:
-            return r.read(), r.headers.get("Content-Range", "")
-    except HTTPError as e:
-        if e.code in (404, 416):
-            return None
-        raise
-    except URLError:
-        return None
+    for attempt in range(3):
+        try:
+            with _core.urlopen(req, timeout=60) as r:
+                return r.read(), r.headers.get("Content-Range", "")
+        except HTTPError as e:
+            if e.code in (404, 416):
+                return None
+            raise
+        except (URLError, OSError):        # a network failure is not "this release does not exist": say so
+            if attempt == 2:
+                raise
+            time.sleep(5 * (attempt + 1))
 
 
 def zip_names(url: str) -> list[str] | None:

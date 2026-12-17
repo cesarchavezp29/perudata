@@ -22,7 +22,9 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+import http.client
+import socket
+from urllib.request import HTTPHandler, HTTPSHandler, Request, build_opener
 
 BASE = "https://proyectos.inei.gob.pe/iinei/srienaho/descarga"
 UA = "Mozilla/5.0 (perudata; https://github.com/cesarchavezp29/perudata)"
@@ -39,6 +41,54 @@ UA = "Mozilla/5.0 (perudata; https://github.com/cesarchavezp29/perudata)"
 #
 # A user seeing a failure needs to know which of these it is, because the
 # correct response differs: retry / report a bug / accept the file is not there.
+def _connect(address, timeout=None, source_address=None, **_):
+    """Open a socket trying IPv4 addresses first. INEI's hosts advertise an IPv6 address that does not answer, and the
+    standard library waits for it to fail (about 20 seconds) on every request before it tries the IPv4 one."""
+    host, port = address
+    found = sorted(socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM), key=lambda a: a[0] != socket.AF_INET)
+    last = None
+    for family, kind, proto, _name, where in found:
+        s = socket.socket(family, kind, proto)
+        try:
+            if isinstance(timeout, (int, float)):
+                s.settimeout(timeout)
+            if source_address:
+                s.bind(source_address)
+            s.connect(where)
+            return s
+        except OSError as e:
+            s.close()
+            last = e
+    raise last or OSError(f"no address for {host}")
+
+
+class _HTTP(http.client.HTTPConnection):
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self._create_connection = _connect
+
+
+class _HTTPS(http.client.HTTPSConnection):
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self._create_connection = _connect
+
+
+class _HTTPHandler(HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(_HTTP, req)
+
+
+class _HTTPSHandler(HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_HTTPS, req, context=self._context)
+
+
+def urlopen(req, timeout=60, context=None):
+    """urllib's urlopen, IPv4 first (see _connect)."""
+    return build_opener(_HTTPHandler(), _HTTPSHandler(context=context)).open(req, timeout=timeout)
+
+
 class PerudataError(Exception):
     """Base for every failure this package raises."""
 
