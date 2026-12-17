@@ -22,7 +22,7 @@ from ._core import (  # noqa: F401
 )
 from .dataset import dataset  # noqa: F401
 
-__version__ = "0.1.5"
+__version__ = "0.1.6"
 __all__ = ["dataset", "dictionary", "enaho", "endes", "epen", "eea", "panel", "validate",
            "harmonize", "censo",
            "PerudataError", "NotPublished", "ServerRefused", "CorruptMember"]
